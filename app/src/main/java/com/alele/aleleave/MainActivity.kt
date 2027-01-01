@@ -403,6 +403,12 @@ private fun WalletScreen() {
 
 @Composable
 private fun ProfileScreen(onAdmin: () -> Unit) {
+    var safetyExpanded by remember { mutableStateOf(true) }
+    var hideUnknownMessages by remember { mutableStateOf(true) }
+    var quietNotifications by remember { mutableStateOf(false) }
+    var filterChat by remember { mutableStateOf(true) }
+    var showBlocked by remember { mutableStateOf(false) }
+
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("حسابي", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Surface(color = Panel, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
@@ -417,12 +423,51 @@ private fun ProfileScreen(onAdmin: () -> Unit) {
                 }
             }
         }
+        Surface(color = Panel, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("الخصوصية والأمان", color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    TextButton(onClick = { safetyExpanded = !safetyExpanded }) {
+                        Text(if (safetyExpanded) "إخفاء" else "عرض", color = Gold)
+                    }
+                }
+                if (safetyExpanded) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("تقييد رسائل الغرباء", color = Color.White)
+                            Text("إعداد تجريبي لحماية الخصوصية", color = Muted, fontSize = 10.sp)
+                        }
+                        Switch(hideUnknownMessages, { hideUnknownMessages = it })
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("وضع الهدوء", color = Color.White)
+                            Text("إيقاف التنبيهات غير الضرورية — محلي", color = Muted, fontSize = 10.sp)
+                        }
+                        Switch(quietNotifications, { quietNotifications = it })
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("فلترة الكلمات المسيئة", color = Color.White)
+                            Text("واجهة إعداد محلية؛ الفلترة الخادمية غير مفعلة", color = Muted, fontSize = 10.sp)
+                        }
+                        Switch(filterChat, { filterChat = it })
+                    }
+                    OutlinedButton(onClick = { showBlocked = !showBlocked }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (showBlocked) "إخفاء قائمة الحظر التجريبية" else "قائمة الحظر")
+                    }
+                    if (showBlocked) {
+                        Text("لا يوجد مستخدمون محظورون في هذا النموذج.", color = Muted, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
         Button(onClick = onAdmin, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) {
             Icon(Icons.Default.Settings, null)
             Spacer(Modifier.width(8.dp))
             Text("لوحة المالك التجريبية")
         }
-        Text("لوحة المالك هنا للعرض المحلي فقط، ويجب حمايتها بصلاحيات خادمية قبل النشر.", color = Muted, fontSize = 11.sp)
+        Text("إعدادات الخصوصية أعلاه محلية وغير محفوظة بعد إغلاق التطبيق. يلزم ربطها بحساب وخادم لتصبح فعالة بين الأجهزة.", color = Muted, fontSize = 11.sp)
     }
 }
 
