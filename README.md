@@ -15,6 +15,10 @@ I selected the official **LiveKit Android SDK** as the real-time audio foundatio
 - Favorites, virtual demo points, and owner demo panel.
 - LiveKit Android SDK dependency and microphone/network permissions added.
 
+
+- Expandable community tools inside rooms: room conduct rules, sample community event cards, and a demo report flow with selectable reasons.
+- The report flow is local-only and does not reach moderators or a server yet.
+
 ## Important status
 **Live voice is not connected yet.** Adding the SDK is only the first integration step. Real rooms require:
 1. A LiveKit Cloud project or self-hosted LiveKit server.
