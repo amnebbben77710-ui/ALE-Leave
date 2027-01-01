@@ -10,6 +10,8 @@ I selected the official **LiveKit Android SDK** as the real-time audio foundatio
 - Room directory and local room creation.
 - Supported seat counts: 5, 10, 15, 20, 25, 30.
 - Demo password-locked rooms and local seat toggles.
+- Room search by name, topic, or host, with open/locked filters.
+- Room-screen chat mockup and a local speak-request toggle.
 - Favorites, virtual demo points, and owner demo panel.
 - LiveKit Android SDK dependency and microphone/network permissions added.
 
@@ -20,7 +22,7 @@ I selected the official **LiveKit Android SDK** as the real-time audio foundatio
 3. App-side connect/disconnect, microphone permission handling, mute controls, participant state, and error handling.
 4. A real backend for accounts, rooms, moderation, and owner permissions.
 
-Authentication, cross-device sync, server-side room management, chat, notifications, and real payments are not implemented. Points are demo-only and cannot be redeemed, transferred, or withdrawn. The 12-hour counter is a local demonstration only.
+Authentication, cross-device sync, server-side room management, networked chat, notifications, and real payments are not implemented. Search, chat messages, and speak requests currently run locally on the device. Points are demo-only and cannot be redeemed, transferred, or withdrawn. The 12-hour counter is a local demonstration only.
 
 ## Build
 GitHub Actions builds a debug APK artifact. A successful build checks compilation only; it does not verify live voice or production readiness.
