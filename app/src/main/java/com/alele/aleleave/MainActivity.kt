@@ -317,6 +317,7 @@ private fun RoomScreen(room: Room, onBack: () -> Unit, onToggleSeat: (Int) -> Un
                 }
             }
         }
+        RoomCommunityTools(room.name)
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("محادثة الغرفة", color = Gold, fontWeight = FontWeight.Bold)
             Text("الدردشة تجريبية محلية", color = Muted, fontSize = 10.sp)
