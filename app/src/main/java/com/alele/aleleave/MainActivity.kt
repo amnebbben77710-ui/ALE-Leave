@@ -222,14 +222,35 @@ private fun Header() {
 
 @Composable
 private fun RoomDirectory(rooms: List<Room>, onRoom: (Room) -> Unit, title: String = "الغرف الصوتية") {
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("الكل") }
+    val visibleRooms = rooms.filter { room ->
+        (room.name.contains(query, ignoreCase = true) || room.topic.contains(query, ignoreCase = true) || room.host.contains(query, ignoreCase = true)) &&
+        when (filter) {
+            "مفتوحة" -> !room.locked
+            "مقفلة" -> room.locked
+            else -> true
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         Text("اكتشف الغرف وانضم إلى مجتمعك", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp))
-        if (rooms.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("لا توجد غرف هنا بعد", color = Muted) }
+        OutlinedTextField(
+            value = query, onValueChange = { query = it },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            singleLine = true, label = { Text("ابحث عن غرفة أو مضيف") },
+            leadingIcon = { Icon(Icons.Default.Person, null, tint = Gold) }
+        )
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("الكل", "مفتوحة", "مقفلة").forEach { option ->
+                FilterChip(selected = filter == option, onClick = { filter = option }, label = { Text(option) })
+            }
+        }
+        if (visibleRooms.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("لا توجد غرف مطابقة", color = Muted) }
         } else {
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(rooms, key = { it.id }) { room ->
+                items(visibleRooms, key = { it.id }) { room ->
                     Surface(color = Panel, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().clickable { onRoom(room) }) {
                         Column(Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -245,8 +266,8 @@ private fun RoomDirectory(rooms: List<Room>, onRoom: (Room) -> Unit, title: Stri
                             }
                             Spacer(Modifier.height(14.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("●  \${room.listeners} مستمع", color = Muted, fontSize = 12.sp)
-                                Text("\${room.occupied.size}/\${room.seats} مقعد", color = Gold, fontSize = 12.sp)
+                                Text("●  ${room.listeners} مستمع", color = Muted, fontSize = 12.sp)
+                                Text("${room.occupied.size}/${room.seats} مقعد", color = Gold, fontSize = 12.sp)
                             }
                         }
                     }
@@ -258,22 +279,24 @@ private fun RoomDirectory(rooms: List<Room>, onRoom: (Room) -> Unit, title: Stri
 
 @Composable
 private fun RoomScreen(room: Room, onBack: () -> Unit, onToggleSeat: (Int) -> Unit, onToggleFavorite: () -> Unit, isFavorite: Boolean) {
-    var micOn by remember { mutableStateOf(false) }
+    var micRequest by remember { mutableStateOf(false) }
     var muted by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    val messages = remember { mutableStateListOf("أهلاً بالجميع 👋", "نورتوا الغرفة") }
     Column(Modifier.fillMaxSize().background(Ink)) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null, tint = Gold) }
             Column(Modifier.weight(1f)) {
                 Text(room.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                Text(room.topic, color = Muted, fontSize = 12.sp)
+                Text("${room.listeners} مستمع • ${room.topic}", color = Muted, fontSize = 12.sp)
             }
             IconButton(onClick = onToggleFavorite) { Icon(Icons.Default.Favorite, null, tint = if (isFavorite) Gold else Muted) }
         }
         Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("غرفة صوتية تجريبية", color = Gold, fontWeight = FontWeight.Bold)
-                Text("الصوت المباشر غير مربوط في هذه النسخة", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(18.dp))
+            Column(Modifier.padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("مقاعد المتحدثين", color = Gold, fontWeight = FontWeight.Bold)
+                Text("واجهة المقاعد — الحجز محلي في هذه النسخة", color = Muted, fontSize = 11.sp)
+                Spacer(Modifier.height(12.dp))
                 val columns = 5
                 val rows = (room.seats + columns - 1) / columns
                 repeat(rows) { row ->
@@ -282,29 +305,46 @@ private fun RoomScreen(room: Room, onBack: () -> Unit, onToggleSeat: (Int) -> Un
                             val seat = row * columns + col + 1
                             if (seat <= room.seats) {
                                 val occupied = seat in room.occupied
-                                Column(Modifier.weight(1f).padding(4.dp).clickable { onToggleSeat(seat) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(Modifier.size(42.dp).background(if (occupied) Gold.copy(alpha = .2f) else SeatEmpty, CircleShape), contentAlignment = Alignment.Center) {
+                                Column(Modifier.weight(1f).padding(3.dp).clickable { onToggleSeat(seat) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(Modifier.size(39.dp).background(if (occupied) Gold.copy(alpha = .2f) else SeatEmpty, CircleShape), contentAlignment = Alignment.Center) {
                                         if (occupied) Icon(Icons.Default.Person, null, tint = Gold) else Text("+", color = Muted, fontSize = 20.sp)
                                     }
-                                    Text(if (occupied) "مشغول" else "مقعد $seat", color = Muted, fontSize = 9.sp, textAlign = TextAlign.Center)
+                                    Text(if (occupied) "متحدث" else "مقعد $seat", color = Muted, fontSize = 9.sp, textAlign = TextAlign.Center)
                                 }
                             } else Spacer(Modifier.weight(1f))
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                Text("اضغط على مقعد لتجربة الحجز المحلي فقط", color = Muted, fontSize = 11.sp)
             }
         }
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = { micOn = !micOn }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("محادثة الغرفة", color = Gold, fontWeight = FontWeight.Bold)
+            Text("الدردشة تجريبية محلية", color = Muted, fontSize = 10.sp)
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            items(messages) { item ->
+                Surface(color = Panel2, shape = RoundedCornerShape(12.dp)) {
+                    Text(item, color = Color.White, modifier = Modifier.fillMaxWidth().padding(10.dp), fontSize = 13.sp)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = message, onValueChange = { message = it }, modifier = Modifier.weight(1f),
+                singleLine = true, label = { Text("اكتب رسالة") }
+            )
+            IconButton(onClick = {
+                if (message.isNotBlank()) { messages.add("أنت: ${message.trim()}"); message = "" }
+            }) { Icon(Icons.Default.Add, contentDescription = "إرسال", tint = Gold) }
+        }
+        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { micRequest = !micRequest }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) {
                 Icon(Icons.Default.Mic, null)
-                Spacer(Modifier.width(6.dp))
-                Text(if (micOn) "إيقاف المايك" else "طلب المايك")
+                Spacer(Modifier.width(5.dp))
+                Text(if (micRequest) "إلغاء طلب المايك" else "طلب التحدث")
             }
             OutlinedButton(onClick = { muted = !muted }, modifier = Modifier.weight(1f)) {
-                Text(if (muted) "إلغاء الكتم" else "كتم الصوت")
+                Text(if (muted) "إلغاء الكتم" else "كتم محلي")
             }
         }
     }
